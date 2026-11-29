@@ -82,7 +82,7 @@ private val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default
                     Accounts(data) { accountEditor = it }
                     Permissions(preferences, model)
                 } else when (tab) {
-                    0 -> Home(data, current, preferences, today, end) {
+                    0 -> Home(data, current, preferences, today, start, end) {
                         if (data.accounts.isEmpty()) accountEditor = newAccount()
                         else transactionEditor = blankEntry(data.accounts.first().id)
                     }

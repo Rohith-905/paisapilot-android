@@ -180,9 +180,12 @@ private fun validAccounts(kind: Kind, source: Account?, destination: Account?) =
 private fun List<Entry>.summary() = map(Entry::posting).totals()
 private fun liquid(data: Data) = data.accounts.filter { it.kind != "CARD" }.sumOf(data::balance)
 private fun dueItems(data: Data) = data.items.filter { it.type in setOf("Loans and EMIs", "Subscriptions", "Bills", "Card payments") && it.due != null }
+private fun currentDebt(data: Data, start: LocalDate, end: LocalDate) = dueItems(data).filter {
+    it.type in setOf("Loans and EMIs", "Card payments") && it.due!! in start.toEpochDay() until end.toEpochDay()
+}
 private fun Item.owed() = (amount - progress).coerceAtLeast(0)
 
-@Composable fun Home(data: Data, entries: List<Entry>, p: Preferences, today: LocalDate, end: LocalDate, add: () -> Unit) {
+@Composable fun Home(data: Data, entries: List<Entry>, p: Preferences, today: LocalDate, start: LocalDate, end: LocalDate, add: () -> Unit) {
     val totals = entries.summary()
     val budget = p[budgetKey] ?: 0
     val cash = liquid(data)
@@ -203,7 +206,7 @@ private fun Item.owed() = (amount - progress).coerceAtLeast(0)
         Text("Net savings ${money(totals.savings)}")
         Text(if (budget > 0) "Budget remaining ${money(budget - totals.expenses)}" else "Monthly budget unavailable")
         if (budget > 0) Meter(totals.expenses, budget)
-        val score = health(budget, totals, dueItems(data).filter { it.type in setOf("Loans and EMIs", "Card payments") }.sumOf(Item::owed))
+        val score = health(budget, totals, currentDebt(data, start, end).sumOf(Item::owed))
         Text(score?.let { "Financial health $it / 100" } ?: "Add budget and income to calculate financial health.")
     }
     Panel("Calculated account balances") {
@@ -327,7 +330,7 @@ private fun progressLabel(type: String) = when (type) {
 @Composable fun Analytics(data: Data, current: List<Entry>, start: LocalDate, end: LocalDate, p: Preferences) {
     val totals = current.summary()
     val prior = data.entries.filter { it.day in start.minusMonths(1).toEpochDay() until start.toEpochDay() }.summary()
-    val debtItems = dueItems(data).filter { it.type in setOf("Loans and EMIs", "Card payments") && it.due!! in start.toEpochDay() until end.toEpochDay() }
+    val debtItems = currentDebt(data, start, end)
     val debt = debtItems.sumOf(Item::owed)
     val score = health(p[budgetKey] ?: 0, totals, debt)
     Panel("Spending trends") {

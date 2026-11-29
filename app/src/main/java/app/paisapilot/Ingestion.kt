@@ -10,6 +10,7 @@ import android.service.notification.StatusBarNotification
 import androidx.datastore.preferences.core.*
 import androidx.room.withTransaction
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -21,10 +22,16 @@ val smsEnabled = booleanPreferencesKey("sms")
 val notificationsEnabled = booleanPreferencesKey("financial_notifications")
 val matchMinutes = intPreferencesKey("match_minutes")
 
-@Singleton class Ingest @Inject constructor(private val db: PilotDb) {
+@Singleton class Ingest @Inject constructor(private val db: PilotDb, @ApplicationContext private val context: Context) {
     private val dao get() = db.dao()
-    suspend fun accept(value: Candidate, minutes: Int, selected: Account? = null) = db.withTransaction {
-        val account = selected ?: dao.accounts().first().singleOrNull {
+    suspend fun accept(value: Candidate, minutes: Int, live: Boolean = false) = db.withTransaction {
+        if (live) {
+            val p = context.preferences.data.first()
+            val onboarded = p[started] ?: return@withTransaction
+            val enabled = if (value.source == "SMS") p[smsEnabled] else p[notificationsEnabled]
+            if (enabled != true || value.timestamp < onboarded) return@withTransaction
+        }
+        val account = dao.accounts().first().singleOrNull {
             value.masked.isNotBlank() && it.masked == value.masked
         }
         if (account != null && account.kind == "BANK" && value.balance != null && value.state == "Success") {
@@ -34,8 +41,13 @@ val matchMinutes = intPreferencesKey("match_minutes")
             possibleDuplicate(it, value, account.id, minutes.toLong() * 60_000)
         }
         val exact = existing.any { value.reference.isNotBlank() && it.reference.equals(value.reference, true) }
-        if (exact && selected == null) return@withTransaction
-        if (value.state != "Success" || account == null || (selected == null && (existing.isNotEmpty() || value.reference.isBlank()))) {
+        if (value.state == "Success" && value.reference.isNotBlank()) {
+            dao.review().first().filter {
+                it.state == "Pending" && it.reference == value.reference && it.masked == value.masked && it.amount == value.amount
+            }.forEach { dao.delete(it) }
+        }
+        if (exact) return@withTransaction
+        if (value.state != "Success" || account == null || existing.isNotEmpty() || value.reference.isBlank()) {
             val flagged = if (existing.isNotEmpty()) value.copy(state = "Possible duplicate") else value
             if (dao.review().first().none { it.copy(id = 0) == flagged.copy(id = 0) }) dao.put(flagged)
             return@withTransaction
@@ -71,7 +83,7 @@ private val ingestionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + C
                 val onboarded = settings[started] ?: return@launch
                 if (settings[smsEnabled] != true || first.timestampMillis < onboarded) return@launch
                 AlertParser.sms(first.originatingAddress.orEmpty(), messages.joinToString("") { it.messageBody.orEmpty() }, first.timestampMillis)
-                    ?.let { ingest.accept(it, settings[matchMinutes] ?: 5) }
+                    ?.let { ingest.accept(it, settings[matchMinutes] ?: 5, live = true) }
             } finally { pending.finish() }
         }
     }
@@ -88,7 +100,7 @@ private val ingestionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + C
         ingestionScope.launch {
             val settings = preferences.data.first()
             val onboarded = settings[started] ?: return@launch
-            if (settings[notificationsEnabled] == true && sbn.postTime >= onboarded) ingest.accept(parsed, settings[matchMinutes] ?: 5)
+            if (settings[notificationsEnabled] == true && sbn.postTime >= onboarded) ingest.accept(parsed, settings[matchMinutes] ?: 5, live = true)
         }
     }
 }

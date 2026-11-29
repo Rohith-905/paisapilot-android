@@ -64,6 +64,7 @@ private suspend fun restore(db: PilotDb, context: Context, json: JSONObject) {
     val theme = p.getString(6)
     val window = p.getInt(7)
     val alerts = p.getString(8)
+    context.preferences.edit { it[smsEnabled] = false; it[notificationsEnabled] = false }
     db.withTransaction {
         val dao = db.dao()
         dao.clearEntries(); dao.clearAccounts(); dao.clearItems(); dao.clearRules(); dao.clearCandidates()
@@ -213,7 +214,7 @@ internal fun export(format: String, rows: List<List<String>>, output: OutputStre
             model.db.withTransaction {
                 val dao = model.db.dao()
                 val existing = dao.review().first().map { it.copy(id = 0) }.toMutableSet()
-                candidates.forEach { if (existing.add(it)) dao.put(it) }
+                candidates.forEach { if (it.reference.isEmpty() || existing.add(it)) dao.put(it) }
             }
             model.status.value = "Processed ${candidates.size} statement rows. Confirm transactions in the review inbox."
         }
