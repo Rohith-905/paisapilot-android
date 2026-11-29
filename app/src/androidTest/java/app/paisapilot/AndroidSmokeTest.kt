@@ -3,6 +3,11 @@ package app.paisapilot
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -20,7 +25,7 @@ import org.junit.runner.RunWith
 class AndroidSmokeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    @Test fun onboardingRendersWithoutSmsAccessOrInternetPermission() {
+    @Test fun onboardingAndManualPostingWorkWithoutSmsOrInternet() {
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("Set up your money tracker").fetchSemanticsNodes().isNotEmpty()
         }
@@ -28,6 +33,25 @@ class AndroidSmokeTest {
         val context = compose.activity
         assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED, context.checkSelfPermission(android.Manifest.permission.INTERNET))
         assertEquals(android.content.pm.PackageManager.PERMISSION_DENIED, context.checkSelfPermission(android.Manifest.permission.RECEIVE_SMS))
+
+        compose.onNodeWithText("Add account").performScrollTo().performClick()
+        compose.onNodeWithText("Account name").performTextInput("Synthetic bank")
+        compose.onNodeWithText("Save", ignoreCase = true).performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasText("Start tracking") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Start tracking").performScrollTo().performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Add transaction").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Add transaction").performScrollTo().performClick()
+        compose.onNodeWithText("Amount (₹)").performTextInput("12.50")
+        compose.onNodeWithText("Merchant", substring = false).performScrollTo().performTextInput("Synthetic shop")
+        compose.onNodeWithText("Save", ignoreCase = true).performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Synthetic shop · ₹12.50").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Synthetic shop · ₹12.50").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun ledgerSurvivesDatabaseReopen() = runBlocking {
