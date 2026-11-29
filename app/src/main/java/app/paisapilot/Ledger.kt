@@ -2,6 +2,7 @@ package app.paisapilot
 
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
 enum class AccountKind { BANK, CASH, CARD }
@@ -32,9 +33,10 @@ data class Totals(val income: Long, val expenses: Long) {
 
 fun Iterable<Posting>.totals() = Totals(sumOf { it.amount * it.kind.income }, sumOf { it.amount * it.kind.expense })
 fun cycle(today: LocalDate, reset: Int): Pair<LocalDate, LocalDate> {
-    val anchor = today.withDayOfMonth(reset.coerceIn(1, 28))
-    val start = if (today < anchor) anchor.minusMonths(1) else anchor
-    return start to start.plusMonths(1)
+    val month = YearMonth.from(today)
+    fun anchor(period: YearMonth) = period.atDay(reset.coerceIn(1, period.lengthOfMonth()))
+    val start = if (today < anchor(month)) month.minusMonths(1) else month
+    return anchor(start) to anchor(start.plusMonths(1))
 }
 fun allowance(remaining: Long, liquid: Long, bills: Long, savingsGap: Long, today: LocalDate, end: LocalDate) =
     minOf(remaining, liquid - bills - savingsGap).coerceAtLeast(0) / ChronoUnit.DAYS.between(today, end).coerceAtLeast(1)

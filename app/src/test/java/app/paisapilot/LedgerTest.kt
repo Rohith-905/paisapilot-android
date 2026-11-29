@@ -26,6 +26,7 @@ class LedgerTest {
 
     @Test fun resetHandlesYearBoundaryAndLeapFebruary() {
         assertEquals(LocalDate.of(2023, 12, 28) to LocalDate.of(2024, 1, 28), cycle(LocalDate.of(2024, 1, 1), 28))
+        assertEquals(LocalDate.of(2024, 2, 29) to LocalDate.of(2024, 3, 31), cycle(LocalDate.of(2024, 3, 1), 31))
         assertEquals(LocalDate.of(2024, 2, 28) to LocalDate.of(2024, 3, 28), cycle(LocalDate.of(2024, 2, 29), 28))
     }
 

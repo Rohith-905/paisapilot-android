@@ -168,14 +168,14 @@ private val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default
         Field("Monthly budget (₹)", budget) { budget = it }
         Field("Monthly savings target (₹)", savings) { savings = it }
         Field("Salary day (1–31)", salary) { salary = it }
-        Field("Budget reset day (1–28)", reset) { reset = it }
+        Field("Budget reset day (1–31)", reset) { reset = it }
         if (!onboarding) {
             Field("Duplicate review window in minutes", window) { window = it }
             Field("Budget alert percentages, comma separated", thresholds) { thresholds = it }
         }
         Choice("Theme", theme, listOf("System", "Light", "Dark")) { theme = it; model.settings { it[themeKey] = theme } }
         val valid = listOf(income, budget, savings).all { it.isBlank() || (paise(it) ?: -1) >= 0 } &&
-            (salary.isBlank() || (salary.toIntOrNull() ?: 0) in 1..31) && (reset.toIntOrNull() ?: 0) in 1..28 &&
+            (salary.isBlank() || (salary.toIntOrNull() ?: 0) in 1..31) && (reset.toIntOrNull() ?: 0) in 1..31 &&
             (window.toIntOrNull() ?: 0) in 1..120 && thresholds.split(',').all { (it.trim().toIntOrNull() ?: 0) in 1..200 }
         Button(enabled = valid && canStart, onClick = {
             model.settings {
