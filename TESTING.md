@@ -5,10 +5,11 @@ Run `gradle testDebugUnitTest lintDebug assembleDebug` on JDK 17 with Android SD
 ## Observed runs
 
 - Standalone JUnit run using the Kotlin compiler bundled with Gradle 8.13 passed 7 ledger tests.
-- Standalone JUnit run with actual Room annotation dependencies passed 13 domain tests. These covered synthetic SMS/app notifications, account-aware duplicate matching, user-defined merchant rules, CSV statement validation, ledger results, and backup cipher round-trip and tamper detection.
+- Standalone JUnit run with actual Room annotation dependencies passed 14 domain tests. These covered synthetic SMS/app notifications, account-aware duplicate matching, user-defined merchant rules, CSV statement validation, ledger results, and backup cipher round-trip and tamper detection.
 - Initial local Gradle build failed resolving the Android Gradle Plugin via Google Maven. A local HTTP relay was used for a dependency resolution retry.
 - GitHub Actions run 46301531459 failed in Android setup when a legacy setup action requested the retired SDK Tools package. Run 46301678955 reached the direct SDK step, which failed because sdkmanager was absent from PATH. The workflow was changed to resolve sdkmanager under ANDROID_HOME.
 - GitHub Actions run 46301821172 compiled Room/Hilt stubs, then failed because Android PdfDocument requires explicit close rather than Kotlin Closeable.use. The export lifecycle was corrected.
+- GitHub Actions run 46302163218 passed compilation, unit tests and APK assembly. Lint required an optional telephony hardware declaration for the SMS permissions. The manifest now declares telephony optional.
 - Instrumentation tests cover launch without SMS/Internet permissions, persistence through database reopen, and migration from a synthesized v1 schema. Device execution is tracked in GitHub Actions.
 
 ## Device checklist
