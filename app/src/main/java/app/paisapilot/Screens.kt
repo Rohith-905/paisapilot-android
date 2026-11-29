@@ -192,7 +192,14 @@ private fun Item.owed() = (amount - progress).coerceAtLeast(0)
     }
     Panel("Calculated account balances") {
         if (data.accounts.isEmpty()) Text("No accounts yet.")
-        data.accounts.forEach { Text("${it.label} · ${money(data.balance(it))}") }
+        data.accounts.forEach { account ->
+            Text("${account.label} · ${money(data.balance(account))}")
+            account.reported?.let { amount ->
+                val date = java.time.Instant.ofEpochMilli(account.reportedAt ?: 0)
+                    .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                Text("Bank-reported ${money(amount)} · $date", style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
     Panel("Upcoming and overdue bills") {
         if (upcoming.isEmpty()) Text("No unpaid bills due this cycle.")
