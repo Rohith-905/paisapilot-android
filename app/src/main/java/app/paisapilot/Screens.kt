@@ -283,7 +283,7 @@ private fun progressLabel(type: String) = when (type) {
             Text("${money(progress)} / ${money(item.amount)}")
             Meter(progress, item.amount)
             item.due?.let { Text("Due ${LocalDate.ofEpochDay(it)}") }
-            if (type == "Loan balances") Text("Remaining principal \${money(item.owed())}")
+            if (type == "Loan balances") Text("Remaining principal ${money(item.owed())}")
             if (type == "Investments") Text("Unrealized change ${money(item.progress - item.amount)}")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TextButton(onClick = { editing = item }) { Text("Edit") }

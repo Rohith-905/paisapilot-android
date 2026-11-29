@@ -15,6 +15,23 @@ class TrackingTest {
             assertEquals("UPI", value.method)
         }
     }
+    @Test fun variedBankTemplatesExtractSignedDirectionAndProtectTransfers() {
+        val cases = listOf(
+            Triple("AB-SBIINB-T", "A/c **7321 credited by Rs. 2,400.00 from Demo Payroll via NEFT. UTR DEMO000987", true),
+            Triple("VK-ICICIB", "INR 90.00 spent on card XX4567 at Demo Café. Ref DEMO000321", false),
+            Triple("AD-AXISBK", "Rs. 300 debited from account 7402 to Demo Groceries via UPI. UPI Ref 987000123456", false),
+            Triple("VM-KOTAKB", "Account ending 7003 credited with INR 1,500 from Demo Vendor. UTR DEMO008876", true),
+            Triple("JK-IDFCFB", "₹75.50 paid to Demo Books on 21/09/25 via UPI, a/c X7392. RRN 123000110987", false)
+        )
+        cases.forEach { (sender, body, direction) ->
+            val candidate = requireNotNull(AlertParser.sms(sender, body, 123))
+            assertEquals(direction, candidate.incoming)
+            assertTrue(candidate.masked.isNotBlank())
+            assertEquals("Success", candidate.state)
+        }
+        assertEquals("Needs classification", AlertParser.sms("XX-HDFCBK", "₹1000 withdrawn from a/c XX4321 via ATM", 123)?.state)
+    }
+
     @Test fun notificationAllowlistAndStatus() {
         listOf("com.phonepe.app", "com.google.android.apps.nbu.paisa.user", "net.one97.paytm", "in.org.npci.upiapp").forEach {
             assertEquals("Success", AlertParser.notification(it, "₹500 sent to Demo Store", 100)?.state)
