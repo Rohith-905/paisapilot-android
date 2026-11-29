@@ -36,13 +36,13 @@ class AndroidSmokeTest {
         context.deleteDatabase(name)
         fun open() = Room.databaseBuilder(context, PilotDb::class.java, name).addMigrations(migration1To2).build()
         try {
-            open().use { db ->
+            open().using { db ->
                 val source = db.dao().put(Account(label = "Demo bank", kind = "BANK", masked = "1234", opening = 50_000))
                 val destination = db.dao().put(Account(label = "Cash", kind = "CASH", masked = "", opening = 0))
                 db.dao().put(Entry(amount = 10_000, kind = Kind.ATM.name, account = source, destination = destination, day = 0,
                     merchant = "", category = "Miscellaneous", note = "", reference = ""))
             }
-            open().use { db ->
+            open().using { db ->
                 val data = Data(accounts = db.dao().accounts().first(), entries = db.dao().entries().first())
                 assertEquals(listOf(40_000L, 10_000L), data.accounts.map(data::balance))
                 assertEquals(0L, data.entries.map(Entry::posting).totals().expenses)
@@ -56,7 +56,7 @@ class AndroidSmokeTest {
         val location = context.getDatabasePath(name)
         context.deleteDatabase(name)
         try {
-            Room.databaseBuilder(context, PilotDb::class.java, name).build().use {
+            Room.databaseBuilder(context, PilotDb::class.java, name).build().using {
                 it.dao().put(Account(label = "Demo", kind = "BANK", masked = "1234", opening = 11_000))
             }
             SQLiteDatabase.openDatabase(location.path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
@@ -66,7 +66,7 @@ class AndroidSmokeTest {
                 old.execSQL("ALTER TABLE Account_v1 RENAME TO Account")
                 old.version = 1
             }
-            Room.databaseBuilder(context, PilotDb::class.java, name).addMigrations(migration1To2).build().use {
+            Room.databaseBuilder(context, PilotDb::class.java, name).addMigrations(migration1To2).build().using {
                 val account = it.dao().accounts().first().single()
                 assertEquals(11_000L, account.opening)
                 assertNull(account.reported)
@@ -74,3 +74,6 @@ class AndroidSmokeTest {
         } finally { context.deleteDatabase(name) }
     }
 }
+
+private inline fun <T> PilotDb.using(action: (PilotDb) -> T): T =
+    try { action(this) } finally { close() }

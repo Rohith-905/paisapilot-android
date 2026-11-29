@@ -56,4 +56,3 @@ fun possibleDuplicate(entry: Entry, candidate: Candidate, account: Long, window:
     return entry.source != candidate.source && entry.received > 0 && abs(entry.received - candidate.timestamp) <= window &&
         entry.merchant.isNotBlank() && entry.merchant.equals(candidate.merchant, true)
 }
-

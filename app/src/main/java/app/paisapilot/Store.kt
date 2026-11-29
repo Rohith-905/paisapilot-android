@@ -56,4 +56,3 @@ object LocalModule {
     @Provides @Singleton fun db(@ApplicationContext context: Context): PilotDb =
         Room.databaseBuilder(context, PilotDb::class.java, "paisapilot.db").addMigrations(migration1To2).build()
 }
-

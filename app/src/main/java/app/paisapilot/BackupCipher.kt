@@ -23,4 +23,3 @@ internal fun crypt(input: ByteArray, password: String, encrypt: Boolean): ByteAr
     cipher.updateAAD(magic)
     return if (encrypt) magic + salt + iv + cipher.doFinal(input) else cipher.doFinal(input, offset + 28, input.size - offset - 28)
 }
-
