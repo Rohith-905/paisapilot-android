@@ -91,11 +91,12 @@ private val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default
                     3 -> Analytics(data, current, start, end, preferences)
                     4 -> when (more) {
                         "" -> listOf("Accounts", "Savings goals", "Loans and EMIs", "Lending and borrowing",
-                            "Investments", "Subscriptions", "Bills", "Card payments", "Review inbox", "Reports and backup", "Settings")
+                            "Investments", "Subscriptions", "Bills", "Card payments", "Categories", "Review inbox", "Reports and backup", "Settings")
                             .forEach { label -> OutlinedButton(onClick = { more = label }, modifier = Modifier.fillMaxWidth()) {
                                 Text(if (label == "Review inbox") "$label (${data.review.size})" else label)
                             } }
                         "Accounts" -> Accounts(data) { accountEditor = it }
+                        "Categories" -> CategoryEditor(data, model)
                         "Review inbox" -> {
                             if (data.review.isEmpty()) Text("No alerts to review.")
                             data.review.forEach { candidate ->

@@ -54,7 +54,9 @@ val matchMinutes = intPreferencesKey("match_minutes")
     }
 }
 
-private val ingestionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+private val ingestionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ ->
+    // Financial alert contents and exception metadata are intentionally omitted.
+})
 
 @AndroidEntryPoint class SmsReceiver : BroadcastReceiver() {
     @Inject lateinit var ingest: Ingest
@@ -78,6 +80,7 @@ private val ingestionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 @AndroidEntryPoint class PaymentListener : NotificationListenerService() {
     @Inject lateinit var ingest: Ingest
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (!AlertParser.supportsNotification(sbn.packageName)) return
         val extras = sbn.notification.extras
         val body = listOf(android.app.Notification.EXTRA_TITLE, android.app.Notification.EXTRA_BIG_TEXT, android.app.Notification.EXTRA_TEXT)
             .mapNotNull { extras.getCharSequence(it)?.toString() }.distinct().joinToString(" ")

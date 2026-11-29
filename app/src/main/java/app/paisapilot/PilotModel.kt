@@ -52,7 +52,6 @@ data class Data(
     fun remove(value: Item) = task { dao.delete(value) }
     fun remove(value: Entry) = task { dao.delete(value) }
     fun discard(value: Candidate) = task { dao.delete(value) }
-    fun category(value: String) = task { dao.put(MerchantRule("", value)) }
     fun post(value: Entry, remember: Boolean, candidate: Candidate? = null) = task {
         db.withTransaction {
             val accounts = dao.accounts().first()
@@ -68,6 +67,7 @@ data class Data(
         db.withTransaction {
             dao.clearEntries(); dao.clearAccounts(); dao.clearItems(); dao.clearCandidates(); dao.clearRules()
         }
+        withContext(Dispatchers.IO) { java.io.File(application.cacheDir, "reports").deleteRecursively() }
     }
     fun io(action: suspend (Context) -> Unit) = task { withContext(Dispatchers.IO) { action(application) } }
 }

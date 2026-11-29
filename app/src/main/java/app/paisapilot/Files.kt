@@ -14,6 +14,7 @@ import androidx.core.content.FileProvider
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.room.withTransaction
+import kotlinx.coroutines.flow.first
 import java.io.OutputStream
 import java.time.LocalDate
 import java.time.ZoneId
@@ -187,6 +188,19 @@ internal fun export(format: String, rows: List<List<String>>, output: OutputStre
             model.status.value = "Encrypted backup restored. Automatic tracking permissions remain paused."
         }
     }
+    val statementPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.io { context ->
+            val candidates = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                parseStatement(it.lineSequence())
+            } ?: error("Statement unavailable")
+            model.db.withTransaction {
+                val dao = model.db.dao()
+                val existing = dao.review().first().map { it.copy(id = 0) }.toMutableSet()
+                candidates.forEach { if (existing.add(it)) dao.put(it) }
+            }
+            model.status.value = "Processed ${candidates.size} statement rows. Confirm transactions in the review inbox."
+        }
+    }
     fun history() = model.io { context ->
         val zone = ZoneId.systemDefault()
         val count = importSms(context, start!!.atStartOfDay(zone).toInstant().toEpochMilli(),
@@ -244,6 +258,8 @@ internal fun export(format: String, rows: List<List<String>>, output: OutputStre
     Panel("Local import") {
         Text("Historical SMS import uses the date range above. Android must grant separate permission to read the inbox.")
         OutlinedButton(enabled = valid, onClick = { confirm = "sms" }) { Text("Import historical SMS") }
+        Text("CSV format: date,direction,amount,merchant,reference,masked. Use YYYY-MM-DD and debit or credit.")
+        OutlinedButton(onClick = { statementPicker.launch(arrayOf("text/csv", "text/plain", "application/vnd.ms-excel")) }) { Text("Import statement CSV") }
         Field("Bank sender code", sender) { sender = it }
         var text by remember { mutableStateOf("") }
         OutlinedTextField(text, { text = it }, label = { Text("Paste bank alert or email text") })

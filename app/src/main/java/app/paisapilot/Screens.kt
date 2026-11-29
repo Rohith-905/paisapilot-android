@@ -273,7 +273,8 @@ private fun Item.owed() = (amount - progress).coerceAtLeast(0)
 @Composable fun Analytics(data: Data, current: List<Entry>, start: LocalDate, end: LocalDate, p: Preferences) {
     val totals = current.summary()
     val prior = data.entries.filter { it.day in start.minusMonths(1).toEpochDay() until start.toEpochDay() }.summary()
-    val debt = dueItems(data).filter { it.type in setOf("Loans and EMIs", "Card payments") && it.due!! in start.toEpochDay() until end.toEpochDay() }.sumOf(Item::owed)
+    val debtItems = dueItems(data).filter { it.type in setOf("Loans and EMIs", "Card payments") && it.due!! in start.toEpochDay() until end.toEpochDay() }
+    val debt = debtItems.sumOf(Item::owed)
     val score = health(p[budgetKey] ?: 0, totals, debt)
     Panel("Spending trends") {
         Text("Current cycle ${money(totals.expenses)} · Previous cycle ${money(prior.expenses)}")
@@ -288,7 +289,7 @@ private fun Item.owed() = (amount - progress).coerceAtLeast(0)
         Text(totals.savingsRate?.let { "Savings rate ${(it * 100).toInt()}%" } ?: "Savings rate unavailable until income is recorded.")
         Text("Savings rate = (income − expenses) ÷ income.")
         val income = (p[incomeKey] ?: 0).takeIf { it > 0 } ?: totals.income
-        Text(if (income > 0) "Debt-to-income ${(100.0 * debt / income).toInt()}%" else "Debt-to-income unavailable without income.")
+        Text(if (income > 0 && debtItems.isNotEmpty()) "Debt-to-income ${(100.0 * debt / income).toInt()}%" else "Debt-to-income requires income and tracked debt payments due this cycle.")
         Text("Debt-to-income = tracked debt payments due this cycle ÷ expected or recorded income.")
         val emergency = data.items.firstOrNull { it.type == "Savings goals" && it.label.equals("Emergency fund", true) }
         Text(if (emergency != null && prior.expenses > 0) "Emergency fund covers ${"%.1f".format(emergency.progress.toDouble() / prior.expenses)} months." else "Emergency coverage needs an Emergency fund goal and prior-cycle spending.")
@@ -305,5 +306,25 @@ private fun Item.owed() = (amount - progress).coerceAtLeast(0)
         Text(if (recurring.isEmpty()) "No recurring merchants identified." else recurring.joinToString { it.first().merchant })
         Text("Recurring candidates appear in three or more calendar months.")
         if (prior.expenses > 0 && totals.expenses.toDouble() > prior.expenses * 1.25) Text("Spending is over 25% higher than the prior cycle.")
+    }
+}
+
+
+@Composable fun CategoryEditor(data: Data, model: PilotModel) {
+    var name by remember { mutableStateOf("") }
+    val custom = data.items.filter { it.type == "Category" }
+    Panel("Custom categories") {
+        if (custom.isEmpty()) Text("No custom categories.")
+        custom.forEach { item ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(item.label, Modifier.weight(1f).padding(top = 12.dp))
+                TextButton(onClick = { model.remove(item) }) { Text("Remove") }
+            }
+        }
+        Field("New category name", name) { name = it.take(60) }
+        Button(enabled = name.isNotBlank() && (categories + custom.map { it.label }).none { it.equals(name.trim(), true) }, onClick = {
+            model.item(Item(type = "Category", label = name.trim(), amount = 0, progress = 0, due = null))
+            name = ""
+        }) { Text("Add category") }
     }
 }

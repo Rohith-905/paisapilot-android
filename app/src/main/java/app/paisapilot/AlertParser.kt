@@ -22,7 +22,9 @@ object AlertParser {
     private val date = Regex("""\bon\s+(\d{2}[-/]\d{2}[-/]\d{2,4})\b""", RegexOption.IGNORE_CASE)
 
     fun sms(sender: String, body: String, whenMs: Long): Candidate? =
-        banks[sender.substringAfterLast('-').uppercase()]?.let { parse(body, whenMs, "SMS", it) }
+        sender.uppercase().split('-').firstNotNullOfOrNull(banks::get)?.let { parse(body, whenMs, "SMS", it) }
+
+    fun supportsNotification(pkg: String) = pkg in apps
 
     fun notification(pkg: String, body: String, whenMs: Long): Candidate? =
         apps[pkg]?.let { parse(body, whenMs, "Notification", it) }
