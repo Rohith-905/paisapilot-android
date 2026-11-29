@@ -1,2 +1,19 @@
-# Testing
-Run Gradle unit tests, lint, debug assembly and connected instrumentation on API 29 and a current API. Use synthetic messages and transactions. Manually verify opt-in, denial, reboot, background restrictions and install behavior on Android hardware.
+# Verification
+
+Run `gradle testDebugUnitTest lintDebug assembleDebug` on JDK 17 with Android SDK 36 and Build Tools 35.0.0. Run `gradle connectedDebugAndroidTest` with a fresh Android emulator or test device.
+
+## Observed runs
+
+- Standalone JUnit run using the Kotlin compiler bundled with Gradle 8.13 passed 7 ledger tests.
+- Standalone JUnit run with actual Room annotation dependencies passed 12 domain tests. These covered synthetic SMS/app notifications, account-aware duplicate matching, user-defined merchant rules, ledger results, and backup cipher round-trip and tamper detection.
+- Initial local Gradle build failed resolving the Android Gradle Plugin via Google Maven. A local HTTP relay was used for a dependency resolution retry.
+- GitHub Actions run 46301531459 failed in Android setup when a legacy setup action requested the retired SDK Tools package. Run 46301678955 reached the direct SDK step, which failed because sdkmanager was absent from PATH. The workflow was changed to resolve sdkmanager under ANDROID_HOME.
+- Instrumentation tests cover launch without SMS/Internet permissions, persistence through database reopen, and migration from a synthesized v1 schema. Device execution is tracked in GitHub Actions.
+
+## Device checklist
+
+1. Install a verified APK and open in airplane mode. Configure an account and post a transaction.
+2. Restart the app and verify data and selected theme. Check light/dark layouts and large text.
+3. Deny SMS and notification permissions and verify manual posting and browsing. Enable supported sources separately and send synthetic alerts. Test repeated references and similar legitimate payments.
+4. Export each report format and open it in a compatible viewer. Save an encrypted backup, verify a wrong passphrase fails, then restore and compare accounts, entries, obligations and settings.
+5. Check notifications after background restrictions, reboot and permission changes. Verify Android's permissions for sideloaded apps on the target phone.
