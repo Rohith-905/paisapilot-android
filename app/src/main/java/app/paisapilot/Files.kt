@@ -124,15 +124,20 @@ internal fun export(format: String, rows: List<List<String>>, output: OutputStre
                 writer.newLine()
             }
         }
-        "PDF" -> PdfDocument().use { pdf ->
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f }
-            val lines = rows.flatMap { cells -> cells.joinToString("  |  ").chunked(90).ifEmpty { listOf("") } }
-            lines.chunked(47).forEachIndexed { index, linesOnPage ->
-                val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, index + 1).create())
-                linesOnPage.forEachIndexed { i, line -> page.canvas.drawText(line, 28f, 32f + i * 16f, paint) }
-                pdf.finishPage(page)
+        "PDF" -> {
+            val pdf = PdfDocument()
+            try {
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 11f }
+                val lines = rows.flatMap { cells -> cells.joinToString("  |  ").chunked(90).ifEmpty { listOf("") } }
+                lines.chunked(47).forEachIndexed { index, linesOnPage ->
+                    val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, index + 1).create())
+                    linesOnPage.forEachIndexed { i, line -> page.canvas.drawText(line, 28f, 32f + i * 16f, paint) }
+                    pdf.finishPage(page)
+                }
+                pdf.writeTo(output)
+            } finally {
+                pdf.close()
             }
-            pdf.writeTo(output)
         }
         "XLSX" -> ZipOutputStream(output).use { zip ->
             fun part(name: String, contents: String) {
