@@ -20,6 +20,8 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipInputStream
 
 @RunWith(AndroidJUnit4::class)
 class AndroidSmokeTest {
@@ -72,6 +74,25 @@ class AndroidSmokeTest {
                 assertEquals(0L, data.entries.map(Entry::posting).totals().expenses)
             }
         } finally { context.deleteDatabase(name) }
+    }
+
+    @Test fun reportExportWritesNativePdfXlsxAndSafeCsv() {
+        val rows = listOf(listOf("PaisaPilot report", "Quoted, value"), listOf("=TEST()", "125.50"))
+        fun render(format: String) = ByteArrayOutputStream().also { export(format, rows, it) }.toByteArray()
+        val pdf = render("PDF")
+        assertTrue(pdf.copyOfRange(0, 5).decodeToString() == "%PDF-")
+        val csv = render("CSV").decodeToString()
+        assertTrue(csv.contains("\"'=TEST()\""))
+        assertTrue(csv.contains("\"Quoted, value\""))
+        val entries = ZipInputStream(render("XLSX").inputStream()).use { zip ->
+            buildList {
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    add(entry.name)
+                }
+            }
+        }
+        assertTrue(entries.containsAll(listOf("[Content_Types].xml", "xl/workbook.xml", "xl/worksheets/sheet1.xml")))
     }
 
     @Test fun accountMigrationPreservesOpeningBalance() = runBlocking {
