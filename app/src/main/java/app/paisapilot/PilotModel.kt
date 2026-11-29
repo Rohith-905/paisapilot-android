@@ -48,6 +48,12 @@ data class Data(
     }
     fun settings(action: (MutablePreferences) -> Unit) = task { application.preferences.edit(action) }
     fun account(value: Account) = task { dao.put(value) }
+    fun remove(value: Account) = task {
+        db.withTransaction {
+            if (dao.accountPostings(value.id) == 0) dao.delete(value)
+            else status.value = "This account has transactions. Move or remove those transactions before deleting it."
+        }
+    }
     fun item(value: Item) = task { dao.put(value) }
     fun remove(value: Item) = task { dao.delete(value) }
     fun remove(value: Entry) = task { dao.delete(value) }

@@ -131,7 +131,11 @@ private val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default
                 }
             }
         }
-        accountEditor?.let { value -> AccountEditor(value, { accountEditor = null }) { model.account(it); accountEditor = null } }
+        accountEditor?.let { value ->
+            AccountEditor(value, { accountEditor = null },
+                save = { model.account(it); accountEditor = null },
+                delete = { model.remove(value); accountEditor = null })
+        }
         transactionEditor?.let { value ->
             EntryEditor(value, data, { transactionEditor = null; review = null },
                 onSave = { result, remember ->

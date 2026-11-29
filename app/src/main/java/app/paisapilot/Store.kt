@@ -31,6 +31,8 @@ val Context.preferences by preferencesDataStore("settings")
     @Upsert suspend fun put(value: Item): Long
     @Upsert suspend fun put(value: Candidate): Long
     @Upsert suspend fun put(value: MerchantRule)
+    @Query("SELECT COUNT(*) FROM Entry WHERE account = :id OR destination = :id") suspend fun accountPostings(id: Long): Int
+    @Delete suspend fun delete(value: Account)
     @Delete suspend fun delete(value: Entry)
     @Delete suspend fun delete(value: Item)
     @Delete suspend fun delete(value: Candidate)

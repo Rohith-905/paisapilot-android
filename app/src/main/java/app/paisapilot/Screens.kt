@@ -59,23 +59,29 @@ fun blankEntry(id: Long) = Entry(amount = 0, kind = Kind.EXPENSE.name, account =
     }
 }
 
-@Composable fun AccountEditor(value: Account, close: () -> Unit, save: (Account) -> Unit) {
+@Composable fun AccountEditor(value: Account, close: () -> Unit, save: (Account) -> Unit, delete: () -> Unit) {
     var label by remember { mutableStateOf(value.label) }
     var type by remember { mutableStateOf(value.kind) }
     var masked by remember { mutableStateOf(value.masked) }
     var opening by remember { mutableStateOf(rupees(if (value.kind == "CARD") -value.opening else value.opening)) }
     val amount = paise(opening)
+    var deleting by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = close, title = { Text(if (value.id == 0L) "New account" else "Edit account") },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             Field("Account name", label) { label = it }
             if (value.id == 0L) Choice("Type", type, AccountKind.entries.map { it.name }) { type = it }
             Field("Last 3–6 digits (optional)", masked) { masked = it.filter(Char::isDigit).take(6) }
             Field(if (type == "CARD") "Opening outstanding (₹)" else "Opening balance (₹)", opening) { opening = it }
+            if (value.id != 0L) TextButton(onClick = { deleting = true }) { Text("Delete account") }
         } }, confirmButton = {
             Button(enabled = label.isNotBlank() && (masked.isEmpty() || masked.length >= 3) && amount != null && (type != "CARD" || amount >= 0), onClick = {
                 save(value.copy(label = label.trim(), kind = type, masked = masked, opening = if (type == "CARD") -amount!! else amount!!))
             }) { Text("Save") }
         }, dismissButton = { TextButton(onClick = close) { Text("Cancel") } })
+    if (deleting) AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Delete this account?") },
+        text = { Text("This removes its opening balance. Accounts used by transactions cannot be deleted.") },
+        confirmButton = { TextButton(onClick = delete) { Text("Delete") } },
+        dismissButton = { TextButton(onClick = { deleting = false }) { Text("Cancel") } })
 }
 
 @Composable fun Transactions(data: Data, addAccount: () -> Unit, edit: (Entry) -> Unit) {
