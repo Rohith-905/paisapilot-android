@@ -40,6 +40,15 @@ class TrackingTest {
         assertEquals("Work meal", categorize(" Swiggy ", listOf(MerchantRule("swiggy", "Work meal"))))
     }
 
+    @Test fun csvStatementHandlesQuotedFieldsAndRejectsUnknownLayouts() {
+        val rows = parseStatement(sequenceOf("date,direction,amount,merchant,reference,masked",
+            """2025-12-03,debit,"1,234.50","Demo, Store",ABC12345,4321"""))
+        assertEquals(123_450L, rows.single().amount)
+        assertEquals("Demo, Store", rows.single().merchant)
+        assertEquals("Needs classification", rows.single().state)
+        assertThrows(IllegalArgumentException::class.java) { parseStatement(sequenceOf("amount,transaction")) }
+    }
+
     @Test fun backupAuthenticatesPasswordAndTampering() {
         val plain = "synthetic backup".encodeToByteArray()
         val pass = "test passphrase"

@@ -85,6 +85,18 @@ private fun report(data: Data, p: Preferences, from: LocalDate, to: LocalDate): 
         add(listOf("PaisaPilot report", from.toString(), to.toString()))
         add(listOf("Income INR", rupees(totals.income), "Expenses INR", rupees(totals.expenses), "Savings INR", rupees(totals.savings)))
         add(listOf("Current monthly budget INR", rupees(p[budgetKey])))
+        val budget = p[budgetKey] ?: 0
+        if (budget > 0) {
+            val (cycleStart, cycleEnd) = cycle(LocalDate.now(), p[resetKey] ?: 1)
+            val cycleEntries = data.entries.filter { it.day in cycleStart.toEpochDay() until cycleEnd.toEpochDay() }
+            val cycleExpenses = cycleEntries.map(Entry::posting).totals().expenses
+            add(listOf("Current cycle expenses INR", rupees(cycleExpenses), "Current cycle budget remaining INR", rupees(budget - cycleExpenses)))
+        }
+        add(listOf("Savings trend by calendar month", "Income INR", "Expenses INR", "Savings INR"))
+        rows.groupBy { java.time.YearMonth.from(LocalDate.ofEpochDay(it.day)) }.toSortedMap().forEach { (month, entries) ->
+            val summary = entries.map(Entry::posting).totals()
+            add(listOf(month.toString(), rupees(summary.income), rupees(summary.expenses), rupees(summary.savings)))
+        }
         add(listOf("Current calculated account balances INR"))
         data.accounts.forEach { add(listOf(it.label, rupees(data.balance(it)))) }
         add(listOf("Expense breakdown INR"))

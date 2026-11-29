@@ -229,9 +229,33 @@ private fun Item.owed() = (amount - progress).coerceAtLeast(0)
     Items("Category budgets", data, model, entries)
 }
 
+private fun amountLabel(type: String) = when (type) {
+    "Category budgets" -> "Category limit (₹)"
+    "Savings goals" -> "Target amount (₹)"
+    "Loans and EMIs" -> "Total owed or EMI amount (₹)"
+    "Lending and borrowing" -> "Principal (₹)"
+    "Investments" -> "Amount invested (₹)"
+    "Subscriptions" -> "Monthly charge (₹)"
+    "Card payments" -> "Statement amount due (₹)"
+    else -> "Bill amount (₹)"
+}
+private fun progressLabel(type: String) = when (type) {
+    "Savings goals" -> "Amount saved (₹)"
+    "Lending and borrowing" -> "Amount repaid (₹)"
+    "Investments" -> "Current value (₹)"
+    else -> "Amount paid (₹)"
+}
+
 @Composable fun Items(type: String, data: Data, model: PilotModel, entries: List<Entry> = emptyList()) {
     var editing by remember { mutableStateOf<Item?>(null) }
     val items = data.items.filter { it.type == type }
+    if (type == "Card payments") Panel("Calculated card balances") {
+        if (data.accounts.none { it.kind == "CARD" }) Text("Add your cards in Accounts.")
+        data.accounts.filter { it.kind == "CARD" }.forEach {
+            val balance = data.balance(it)
+            Text(if (balance <= 0) "${it.label} · Outstanding ${money(-balance)}" else "${it.label} · Credit ${money(balance)}")
+        }
+    }
     if (items.isEmpty()) Text("No records yet.")
     items.forEach { item ->
         Panel(item.label) {
@@ -239,12 +263,23 @@ private fun Item.owed() = (amount - progress).coerceAtLeast(0)
             Text("${money(progress)} / ${money(item.amount)}")
             Meter(progress, item.amount)
             item.due?.let { Text("Due ${LocalDate.ofEpochDay(it)}") }
-            TextButton(onClick = { editing = item }) { Text("Edit") }
+            if (type == "Investments") Text("Unrealized change ${money(item.progress - item.amount)}")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(onClick = { editing = item }) { Text("Edit") }
+                if (type == "Subscriptions" && item.due != null) TextButton(onClick = {
+                    val next = LocalDate.ofEpochDay(item.due).plusMonths(1)
+                    model.item(item.copy(due = next.toEpochDay(), progress = 0))
+                }) { Text("Advance one month") }
+                if (type in setOf("Bills", "Card payments") && item.progress < item.amount) TextButton(onClick = {
+                    model.item(item.copy(progress = item.amount))
+                }) { Text("Mark reminder paid") }
+            }
         }
     }
     Button(onClick = { editing = Item(type = type, label = "", amount = 0, progress = 0, due = null) }) { Text("Add record") }
     editing?.let { item ->
-        var label by remember { mutableStateOf(item.label) }
+        var label by remember { mutableStateOf(if (item.type == "Lending and borrowing") item.label.substringAfter(" · ") else item.label) }
+        var direction by remember { mutableStateOf(if (item.label.startsWith("Borrowed · ")) "Borrowed" else "Lent") }
         var amount by remember { mutableStateOf(rupees(item.amount)) }
         var progress by remember { mutableStateOf(rupees(item.progress)) }
         var due by remember { mutableStateOf(item.due?.let { LocalDate.ofEpochDay(it).toString() }.orEmpty()) }
@@ -254,15 +289,18 @@ private fun Item.owed() = (amount - progress).coerceAtLeast(0)
         AlertDialog(onDismissRequest = { editing = null }, title = { Text(type) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Field(if (type == "Category budgets") "Category" else "Name", label) { label = it }
-                Field("Target or total (₹)", amount) { amount = it }
+                if (type == "Lending and borrowing") Choice("Direction", direction, listOf("Lent", "Borrowed")) { direction = it }
+                Field(amountLabel(type), amount) { amount = it }
                 if (type != "Category budgets") {
-                    Field("Saved, paid or current value (₹)", progress) { progress = it }
+                    Field(progressLabel(type), progress) { progress = it }
                     Field("Due date (optional, YYYY-MM-DD)", due) { due = it }
                 }
                 if (item.id != 0L) TextButton(onClick = { deleting = true }) { Text("Delete record") }
             }
         }, confirmButton = { Button(enabled = valid, onClick = {
-            model.item(item.copy(label = label.trim(), amount = paise(amount)!!, progress = paise(progress)!!, due = date)); editing = null
+            val title = if (type == "Lending and borrowing") "$direction · ${label.trim()}" else label.trim()
+            model.item(item.copy(label = title, amount = paise(amount)!!, progress = paise(progress)!!, due = date))
+            editing = null
         }) { Text("Save") } }, dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } })
         if (deleting) AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Delete this record?") },
             confirmButton = { TextButton(onClick = { model.remove(item); editing = null }) { Text("Delete") } },
@@ -284,6 +322,16 @@ private fun Item.owed() = (amount - progress).coerceAtLeast(0)
                 Text("$category · ${money(amount)}")
                 Meter(amount, totals.expenses)
             }
+    }
+    Panel("Weekly expense totals") {
+        val buckets = current.groupBy { it.day - (LocalDate.ofEpochDay(it.day).dayOfWeek.value - 1) }
+            .mapValues { it.value.summary().expenses }.toSortedMap()
+        val most = buckets.values.maxOrNull() ?: 0
+        if (buckets.isEmpty()) Text("Record transactions to see weekly totals.")
+        buckets.forEach { (day, value) ->
+            Text("Week of ${LocalDate.ofEpochDay(day)} · ${money(value)}")
+            Meter(value, most)
+        }
     }
     Panel("Financial indicators") {
         Text(totals.savingsRate?.let { "Savings rate ${(it * 100).toInt()}%" } ?: "Savings rate unavailable until income is recorded.")
