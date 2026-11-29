@@ -89,13 +89,23 @@ fun blankEntry(id: Long) = Entry(amount = 0, kind = Kind.EXPENSE.name, account =
     var type by remember { mutableStateOf("All") }
     var category by remember { mutableStateOf("All") }
     var account by remember { mutableStateOf("All") }
+    var period by remember { mutableStateOf("All time") }
+    val today = LocalDate.now()
+    val start = when (period) {
+        "Today" -> today
+        "This week" -> today.minusDays(today.dayOfWeek.value.toLong() - 1)
+        "This month" -> today.withDayOfMonth(1)
+        else -> null
+    }
     Button(onClick = { data.accounts.firstOrNull()?.let { edit(blankEntry(it.id)) } ?: addAccount() }) { Text("Add transaction") }
     Field("Search merchant, note or reference", query) { query = it }
     Choice("Type", type, listOf("All") + Kind.entries.map { it.name }) { type = it }
     Choice("Category", category, listOf("All") + categories + data.entries.map { it.category }) { category = it }
     Choice("Account", account, listOf("All") + data.accounts.map(::accountChoice)) { account = it }
+    Choice("Date", period, listOf("All time", "Today", "This week", "This month")) { period = it }
     val entries = data.entries.filter {
-        (type == "All" || type == it.kind) && (category == "All" || category == it.category) &&
+        (start == null || it.day in start.toEpochDay()..today.toEpochDay()) &&
+            (type == "All" || type == it.kind) && (category == "All" || category == it.category) &&
             (account == "All" || account.substringBefore(' ').toLongOrNull() in listOf(it.account, it.destination)) &&
             listOf(it.merchant, it.note, it.reference, it.category).any { value -> value.contains(query, true) }
     }
