@@ -34,7 +34,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Install pinned Android SDK components
+        run: |
+          sdk_manager="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' | sort -V | tail -1)"
+          test -x "$sdk_manager"
+          echo "$(dirname "$sdk_manager")" >> "$GITHUB_PATH"
+          "$sdk_manager" 'platforms;android-36' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
