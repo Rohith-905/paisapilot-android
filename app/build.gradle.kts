@@ -5,7 +5,17 @@ plugins {
     id("org.jetbrains.kotlin.kapt") version "2.1.21"
     id("com.google.dagger.hilt.android") version "2.56.2"
 }
+val releaseKey = providers.environmentVariable("PAISA_RELEASE_KEY")
 android {
+    if (releaseKey.isPresent) {
+        signingConfigs.create("distribution") {
+            storeFile = file(releaseKey.get())
+            storePassword = providers.environmentVariable("PAISA_STORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("PAISA_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("PAISA_KEY_PASSWORD").get()
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("distribution")
+    }
     namespace = "app.paisapilot"
     compileSdk = 36
     defaultConfig {
