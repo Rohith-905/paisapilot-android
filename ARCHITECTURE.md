@@ -1,0 +1,2 @@
+# Architecture
+Compose observes state from a Hilt-injected ViewModel and Room through Flow. Room owns the ledger and financial management records. DataStore stores UI preferences and opt-in flags. Ingestion maps supported sources to normalized candidates without keeping raw message bodies. Integer paise eliminate floating-point rounding in balances. Credit cards use signed balances with debt represented as negative. Transfers post both legs in one ledger row.
