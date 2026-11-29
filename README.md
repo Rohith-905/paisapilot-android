@@ -25,7 +25,7 @@ Set opening balances in onboarding. Use an ATM withdrawal, internal transfer or 
 
 Category overrides can be saved for future transactions with the same merchant. Financial planning records keep manually entered target, progress and due-date values. Recording a payment in the ledger and marking a reminder paid are separate actions. Subscription due dates can be advanced by one month. Investment values are entered manually.
 
-Historical SMS import uses the selected date range and explicit permission. The review inbox accepts supported pasted text and normalized CSV statements with the columns `date,direction,amount,merchant,reference,masked`. Dates use YYYY-MM-DD, direction uses debit or credit, and amount uses rupees.
+Historical SMS import uses the selected date range and explicit permission. If you add transactions from before your opening balance date, adjust the opening balance to the amount just before the earliest included transaction. The review inbox accepts supported pasted text and normalized CSV statements with the columns `date,direction,amount,merchant,reference,masked`. Dates use YYYY-MM-DD, direction uses debit or credit, and amount uses rupees.
 
 ## Limits
 
