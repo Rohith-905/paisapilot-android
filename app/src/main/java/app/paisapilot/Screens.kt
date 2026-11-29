@@ -251,7 +251,8 @@ private fun Item.owed() = (amount - progress).coerceAtLeast(0)
 private fun amountLabel(type: String) = when (type) {
     "Category budgets" -> "Category limit (₹)"
     "Savings goals" -> "Target amount (₹)"
-    "Loans and EMIs" -> "Total owed or EMI amount (₹)"
+    "Loan balances" -> "Original principal (₹)"
+    "Loans and EMIs" -> "Scheduled instalment (₹)"
     "Lending and borrowing" -> "Principal (₹)"
     "Investments" -> "Amount invested (₹)"
     "Subscriptions" -> "Monthly charge (₹)"
@@ -282,6 +283,7 @@ private fun progressLabel(type: String) = when (type) {
             Text("${money(progress)} / ${money(item.amount)}")
             Meter(progress, item.amount)
             item.due?.let { Text("Due ${LocalDate.ofEpochDay(it)}") }
+            if (type == "Loan balances") Text("Remaining principal \${money(item.owed())}")
             if (type == "Investments") Text("Unrealized change ${money(item.progress - item.amount)}")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TextButton(onClick = { editing = item }) { Text("Edit") }

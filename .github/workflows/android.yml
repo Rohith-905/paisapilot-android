@@ -65,7 +65,11 @@ jobs:
             cp app/build/outputs/apk/release/app-release.apk dist/PaisaPilot.apk
             echo "Release build signed with the configured distribution key." > dist/signing.txt
           fi
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify dist/PaisaPilot.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose dist/PaisaPilot.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging dist/PaisaPilot.apk | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions dist/PaisaPilot.apk > dist/permissions.txt
+          if grep -Fq 'android.permission.INTERNET' dist/permissions.txt; then exit 1; fi
+          (cd dist && sha256sum PaisaPilot.apk > PaisaPilot.apk.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: PaisaPilot
@@ -84,7 +88,7 @@ jobs:
           arch: x86_64
           script: gradle --no-daemon connectedDebugAndroidTest
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/master' && contains(github.event.head_commit.message, '[preview release]'))
     needs: android
     runs-on: ubuntu-latest
     permissions:
@@ -96,4 +100,11 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" PaisaPilot.apk --repo "$GITHUB_REPOSITORY" --title "PaisaPilot $TAG" --notes-file signing.txt --verify-tag
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            gh release create "$TAG" PaisaPilot.apk PaisaPilot.apk.sha256 --repo "$GITHUB_REPOSITORY" --title "PaisaPilot $TAG" --notes-file signing.txt --verify-tag
+          else
+            preview=v0.1.0-preview.1
+            gh release create "$preview" PaisaPilot.apk PaisaPilot.apk.sha256 --repo "$GITHUB_REPOSITORY" --title "PaisaPilot Android preview" --notes-file signing.txt --prerelease --target "$SOURCE_SHA"
+          fi

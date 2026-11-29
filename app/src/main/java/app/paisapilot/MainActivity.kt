@@ -90,7 +90,7 @@ private val icons = listOf(Icons.Default.Home, Icons.Default.List, Icons.Default
                     2 -> Budgets(data, current, preferences, model)
                     3 -> Analytics(data, current, start, end, preferences)
                     4 -> when (more) {
-                        "" -> listOf("Accounts", "Savings goals", "Loans and EMIs", "Lending and borrowing",
+                        "" -> listOf("Accounts", "Savings goals", "Loan balances", "Loans and EMIs", "Lending and borrowing",
                             "Investments", "Subscriptions", "Bills", "Card payments", "Categories", "Review inbox", "Reports and backup", "Settings")
                             .forEach { label -> OutlinedButton(onClick = { more = label }, modifier = Modifier.fillMaxWidth()) {
                                 Text(if (label == "Review inbox") "$label (${data.review.size})" else label)
