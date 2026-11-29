@@ -53,7 +53,7 @@ private fun JSONObject.rows(key: String) = getJSONArray(key).let { a -> (0 until
 private fun JSONArray.nullableLong(i: Int) = if (isNull(i)) null else getLong(i)
 
 private fun backup(data: Data, p: Preferences): ByteArray = JSONObject()
-    .put("accounts", JSONArray(data.accounts.map { row(it.id, it.label, it.kind, it.masked, it.opening) }))
+    .put("accounts", JSONArray(data.accounts.map { row(it.id, it.label, it.kind, it.masked, it.opening, it.reported, it.reportedAt) }))
     .put("entries", JSONArray(data.entries.map { row(it.id, it.amount, it.kind, it.account, it.destination, it.day, it.merchant,
         it.category, it.note, it.reference, it.source, it.received) }))
     .put("items", JSONArray(data.items.map { row(it.id, it.type, it.label, it.amount, it.progress, it.due) }))
@@ -65,7 +65,7 @@ private fun backup(data: Data, p: Preferences): ByteArray = JSONObject()
     .toString().encodeToByteArray()
 
 private suspend fun restore(db: PilotDb, context: Context, json: JSONObject) {
-    val accounts = json.rows("accounts").map { Account(it.getLong(0), it.getString(1), it.getString(2), it.getString(3), it.getLong(4)) }
+    val accounts = json.rows("accounts").map { Account(it.getLong(0), it.getString(1), it.getString(2), it.getString(3), it.getLong(4), it.nullableLong(5), it.nullableLong(6)) }
     require(accounts.all { it.id > 0 && it.kind in AccountKind.entries.map(AccountKind::name) } && accounts.distinctBy { it.id }.size == accounts.size)
     val ids = accounts.map { it.id }.toSet()
     val entries = json.rows("entries").map { Entry(it.getLong(0), it.getLong(1), it.getString(2), it.getLong(3), it.nullableLong(4), it.getLong(5),

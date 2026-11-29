@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,7 +19,8 @@ import javax.inject.Singleton
 val Context.preferences by preferencesDataStore("settings")
 
 @Entity
-data class Account(@PrimaryKey(autoGenerate = true) val id: Long = 0, val label: String, val kind: String, val masked: String, val opening: Long)
+data class Account(@PrimaryKey(autoGenerate = true) val id: Long = 0, val label: String, val kind: String, val masked: String, val opening: Long,
+    val reported: Long? = null, val reportedAt: Long? = null)
 
 @Entity(indices = [Index("account"), Index("reference"), Index("day")])
 data class Entry(
@@ -53,6 +56,8 @@ data class Candidate(
     @Query("SELECT * FROM Candidate ORDER BY timestamp DESC") fun review(): Flow<List<Candidate>>
     @Query("SELECT * FROM MerchantRule") fun rules(): Flow<List<MerchantRule>>
     @Upsert suspend fun put(value: Account): Long
+    @Query("UPDATE Account SET reported = :balance, reportedAt = :timestamp WHERE id = :id AND (reportedAt IS NULL OR reportedAt <= :timestamp)")
+    suspend fun reportBalance(id: Long, balance: Long, timestamp: Long)
     @Upsert suspend fun put(value: Entry): Long
     @Upsert suspend fun put(value: Item): Long
     @Upsert suspend fun put(value: Candidate): Long
@@ -67,13 +72,20 @@ data class Candidate(
     @Query("DELETE FROM MerchantRule") suspend fun clearRules()
 }
 
-@Database(entities = [Account::class, Entry::class, Item::class, Candidate::class, MerchantRule::class], version = 1)
+@Database(entities = [Account::class, Entry::class, Item::class, Candidate::class, MerchantRule::class], version = 2)
 abstract class PilotDb : RoomDatabase() { abstract fun dao(): PilotDao }
+
+val migration1To2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Account ADD COLUMN reported INTEGER")
+        db.execSQL("ALTER TABLE Account ADD COLUMN reportedAt INTEGER")
+    }
+}
 
 @Module @InstallIn(SingletonComponent::class)
 object LocalModule {
     @Provides @Singleton fun db(@ApplicationContext context: Context): PilotDb =
-        Room.databaseBuilder(context, PilotDb::class.java, "paisapilot.db").build()
+        Room.databaseBuilder(context, PilotDb::class.java, "paisapilot.db").addMigrations(migration1To2).build()
 }
 
 val categories = listOf("Food", "Groceries", "Shopping", "Transport", "Fuel", "Rent", "Utilities", "Entertainment", "Healthcare", "Education", "Fitness", "Travel", "Salary", "Investments", "Subscriptions", "Miscellaneous")

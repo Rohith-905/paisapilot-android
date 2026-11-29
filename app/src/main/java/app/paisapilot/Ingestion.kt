@@ -55,6 +55,7 @@ object AlertParser {
             Regex("""\b(failed|declined|unsuccessful)\b""", RegexOption.IGNORE_CASE).containsMatchIn(body) -> "Failed"
             Regex("""\b(pending|processing)\b""", RegexOption.IGNORE_CASE).containsMatchIn(body) -> "Pending"
             incoming == outgoing -> return null
+            Regex("""\b(atm|withdrawn|repayment|own account|transferred|credit card payment|refund|refunded)\b""", RegexOption.IGNORE_CASE).containsMatchIn(body) -> "Needs classification"
             else -> "Success"
         }
         val reported = available.find(body)?.let { amount.find(body, it.range.last + 1)?.groupValues?.get(1)?.let(::paise) }
@@ -80,6 +81,9 @@ fun possibleDuplicate(entry: Entry, candidate: Candidate, account: Long, window:
     suspend fun accept(value: Candidate, minutes: Int, selected: Account? = null) = db.withTransaction {
         val account = selected ?: dao.accounts().first().singleOrNull {
             value.masked.isNotBlank() && it.masked == value.masked
+        }
+        if (account != null && account.kind == "BANK" && value.balance != null && value.state == "Success") {
+            dao.reportBalance(account.id, value.balance, value.timestamp)
         }
         val existing = if (account == null) emptyList() else dao.entries().first().filter {
             possibleDuplicate(it, value, account.id, minutes.toLong() * 60_000)
