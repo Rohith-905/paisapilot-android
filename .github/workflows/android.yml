@@ -3,6 +3,12 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    branches: [master]
+    paths:
+      - 'app/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android.yml'
   pull_request:
     paths:
       - 'app/**'
