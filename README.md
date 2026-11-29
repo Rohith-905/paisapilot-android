@@ -4,7 +4,7 @@ An Android 10+ personal finance tracker for INR. Data is stored per installation
 
 ## Install
 
-Open the Android verification workflow in GitHub Actions and select a successful run. Download and unzip the **PaisaPilot** artifact, then open **PaisaPilot.apk** on Android. When the installer asks, allow installation from the app that opened the file. Optional SMS and notification controls are in **More → Settings**.
+Download [PaisaPilot.apk](https://github.com/Rohith-905/paisapilot-android/releases/download/v0.1.0-preview.1/PaisaPilot.apk) from the debug preview release. For later CI builds, open the Android verification workflow in GitHub Actions and select a successful run. Download and unzip the **PaisaPilot** artifact, then open **PaisaPilot.apk** on Android. When the installer asks, allow installation from the app that opened the file. Optional SMS and notification controls are in **More → Settings**.
 
 Debug APKs from separate clean runners can have different signing keys. Export an encrypted backup before uninstalling an APK signed with a different key. Signed releases can update an existing signed release when the signing key, application ID and version rules match.
 

@@ -10,6 +10,7 @@ Run `gradle testDebugUnitTest lintDebug assembleDebug` on JDK 17 with Android SD
 - GitHub Actions run 46301531459 failed in Android setup when a legacy setup action requested the retired SDK Tools package. Run 46301678955 reached the direct SDK step, which failed because sdkmanager was absent from PATH. The workflow was changed to resolve sdkmanager under ANDROID_HOME.
 - GitHub Actions run 46301821172 compiled Room/Hilt stubs, then failed because Android PdfDocument requires explicit close rather than Kotlin Closeable.use. The export lifecycle was corrected.
 - GitHub Actions run 46302163218 passed compilation, unit tests and APK assembly. Lint required an optional telephony hardware declaration for the SMS permissions. The manifest now declares telephony optional.
+- GitHub Actions run 46302451147 passed Android compilation, 14 unit tests, lint, APK assembly and signature verification. Android 10 ran 3 instrumentation tests successfully. The independent download matched SHA-256 a7af72fb310d39397afeb413308d5ad5141fbf6a803cec822ad3ad82ecdb89a9 and verified with APK Signature Scheme v2.
 - Instrumentation tests cover launch without SMS/Internet permissions, persistence through database reopen, and migration from a synthesized v1 schema. Device execution is tracked in GitHub Actions.
 
 ## Device checklist
