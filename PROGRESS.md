@@ -6,7 +6,7 @@
 | Design | Posting semantics, local data model, permission gates and financial metrics documented or reflected in source | Complete for initial implementation |
 | Plan | Milestones and acceptance checks in IMPLEMENTATION_PLAN.md | Complete |
 | Build | Compose UI, Room persistence, ingestion, calculations, export and backup code committed in milestones | Implemented in source, device behavior pending |
-| Test | Seven standalone ledger tests passed, then a 12-test JVM run added parsers, duplicate matching, rules and backup encryption | Partial |
+| Test | Seven standalone ledger tests passed, then a 13-test JVM run covered parsers, duplicate matching, rules, CSV statement validation and backup encryption | Partial |
 | Review | Git diff whitespace checks, Android manifest privacy review, test fixture review and CI failure diagnosis | Partial |
 | Ship | APK compilation, signature and installation must be verified before claiming release | Pending |
 | Automate | Filtered and manual GitHub Actions, artifact upload, signing and tagged release job | Configured |
